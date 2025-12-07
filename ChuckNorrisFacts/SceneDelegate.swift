@@ -15,11 +15,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        let encryptionKey = getEncryptionKey()
         let config = Realm.Configuration(
+            encryptionKey: encryptionKey,
             schemaVersion: 2,
             migrationBlock: { migration, oldSchemaVersion in
-                if oldSchemaVersion < 2 {
-                }
+                if oldSchemaVersion < 2 { }
             }
         )
         Realm.Configuration.defaultConfiguration = config
@@ -50,7 +51,25 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
     }
+    
+    func getEncryptionKey() -> Data {
+        let keychainKey = "realm_encryption_key"
 
+        // Проверяем, есть ли ключ в Keychain
+        if let existingKey = KeychainHelper.load(key: keychainKey) {
+            return existingKey
+        }
 
+        // Генерируем новый ключ
+        var key = Data(count: 64)
+        key.withUnsafeMutableBytes { pointer in
+            _ = SecRandomCopyBytes(kSecRandomDefault, 64, pointer.baseAddress!)
+        }
+
+        // Сохраняем в Keychain
+        KeychainHelper.save(key: keychainKey, data: key)
+
+        return key
+    }
 }
 
